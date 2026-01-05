@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo ANN Sederhana</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .input-group {
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .output {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .training-info {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .test-result {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .result-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .result-input {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .result-output {
+            font-size: 24px;
+            font-weight: bold;
+            color: #764ba2;
+        }
+        
+        .progress {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠Neural Network</h1>
+        <p class="subtitle">Pembelajaran Operasi XOR dengan Backpropagation</p>
+        
+        <div class="section">
+            <div class="section-title">⚙️ Pengaturan Training</div>
+            <div class="controls">
+                <div class="input-group">
+                    <label>Epoch (iterasi):</label>
+                    <input type="number" id="epochs" value="10000" min="1000" step="1000">
+                </div>
+                <div class="input-group">
+                    <label>Learning Rate:</label>
+                    <input type="number" id="learningRate" value="0.5" min="0.1" max="1" step="0.1">
+                </div>
+            </div>
+            <button onclick="trainNetwork()">🚀 Mulai Training</button>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">📊 Hasil Training</div>
+            <div class="output" id="output">
+                <div style="text-align: center; color: #999; padding: 20px;">
+                    Klik tombol "Mulai Training" untuk memulai
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class NeuralNetwork {
+            constructor(inputSize, hiddenSize, outputSize, learningRate) {
+                this.learningRate = learningRate;
+                
+                // Inisialisasi bobot secara random
+                this.weightsInputHidden = this.randomMatrix(inputSize, hiddenSize);
+                this.weightsHiddenOutput = this.randomMatrix(hiddenSize, outputSize);
+                
+                // Bias
+                this.biasHidden = this.randomMatrix(1, hiddenSize);
+                this.biasOutput = this.randomMatrix(1, outputSize);
+            }
+            
+            randomMatrix(rows, cols) {
+                let matrix = [];
+                for (let i = 0; i < rows; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j < cols; j++) {
+                        matrix[i][j] = Math.random() * 2 - 1;
+                    }
+                }
+                return matrix;
+            }
+            
+            sigmoid(x) {
+                return 1 / (1 + Math.exp(-x));
+            }
+            
+            sigmoidDerivative(x) {
+                return x * (1 - x);
+            }
+            
+            feedForward(input) {
+                // Hidden layer
+                this.hiddenInput = this.addMatrices(
+                    this.multiplyMatrices([input], this.weightsInputHidden),
+                    this.biasHidden
+                );
+                this.hiddenOutput = this.hiddenInput.map(row => 
+                    row.map(val => this.sigmoid(val))
+                );
+                
+                // Output layer
+                this.finalInput = this.addMatrices(
+                    this.multiplyMatrices(this.hiddenOutput, this.weightsHiddenOutput),
+                    this.biasOutput
+                );
+                this.finalOutput = this.finalInput.map(row => 
+                    row.map(val => this.sigmoid(val))
+                );
+                
+                return this.finalOutput[0][0];
+            }
+            
+            train(inputs, target) {
+                // Forward pass
+                this.feedForward(inputs);
+                
+                // Calculate output error
+                let outputError = target - this.finalOutput[0][0];
+                let outputDelta = outputError * this.sigmoidDerivative(this.finalOutput[0][0]);
+                
+                // Calculate hidden error
+                let hiddenError = [];
+                for (let i = 0; i < this.weightsHiddenOutput.length; i++) {
+                    hiddenError[i] = outputDelta * this.weightsHiddenOutput[i][0];
+                }
+                
+                let hiddenDelta = hiddenError.map((err, i) => 
+                    err * this.sigmoidDerivative(this.hiddenOutput[0][i])
+                );
+                
+                // Update weights and biases
+                for (let i = 0; i < this.weightsHiddenOutput.length; i++) {
+                    this.weightsHiddenOutput[i][0] += this.learningRate * outputDelta * this.hiddenOutput[0][i];
+                }
+                this.biasOutput[0][0] += this.learningRate * outputDelta;
+                
+                for (let i = 0; i < this.weightsInputHidden.length; i++) {
+                    for (let j = 0; j < this.weightsInputHidden[i].length; j++) {
+                        this.weightsInputHidden[i][j] += this.learningRate * hiddenDelta[j] * inputs[i];
+                    }
+                }
+                
+                for (let i = 0; i < this.biasHidden[0].length; i++) {
+                    this.biasHidden[0][i] += this.learningRate * hiddenDelta[i];
+                }
+                
+                return Math.abs(outputError);
+            }
+            
+            multiplyMatrices(a, b) {
+                let result = [];
+                for (let i = 0; i < a.length; i++) {
+                    result[i] = [];
+                    for (let j = 0; j < b[0].length; j++) {
+                        let sum = 0;
+                        for (let k = 0; k < a[0].length; k++) {
+                            sum += a[i][k] * b[k][j];
+                        }
+                        result[i][j] = sum;
+                    }
+                }
+                return result;
+            }
+            
+            addMatrices(a, b) {
+                return a.map((row, i) => row.map((val, j) => val + b[0][j]));
+            }
+        }
+        
+        let nn;
+        
+        function trainNetwork() {
+            const epochs = parseInt(document.getElementById('epochs').value);
+            const learningRate = parseFloat(document.getElementById('learningRate').value);
+            
+            // Inisialisasi Neural Network (2 input, 4 hidden, 1 output)
+            nn = new NeuralNetwork(2, 4, 1, learningRate);
+            
+            // Data training XOR
+            const trainingData = [
+                { input: [0, 0], target: 0 },
+                { input: [0, 1], target: 1 },
+                { input: [1, 0], target: 1 },
+                { input: [1, 1], target: 0 }
+            ];
+            
+            let outputDiv = document.getElementById('output');
+            outputDiv.innerHTML = '<div class="training-info">⏳ Training sedang berlangsung...</div>';
+            
+            setTimeout(() => {
+                let totalError = 0;
+                
+                // Training loop
+                for (let epoch = 0; epoch < epochs; epoch++) {
+                    totalError = 0;
+                    for (let data of trainingData) {
+                        let error = nn.train(data.input, data.target);
+                        totalError += error;
+                    }
+                }
+                
+                let avgError = (totalError / (epochs * 4)).toFixed(6);
+                
+                // Tampilkan hasil
+                let html = `
+                    <div class="training-info">
+                        <strong>✅ Training Selesai!</strong><br>
+                        Epoch: ${epochs.toLocaleString()}<br>
+                        Learning Rate: ${learningRate}<br>
+                        Error Rata-rata: ${avgError}
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: 100%"></div>
+                    </div>
+                    <div class="section-title" style="margin-top: 20px; border-left: none; padding-left: 0;">🎯 Hasil Prediksi XOR:</div>
+                    <div class="test-result">
+                `;
+                
+                trainingData.forEach(data => {
+                    let prediction = nn.feedForward(data.input);
+                    html += `
+                        <div class="result-card">
+                            <div class="result-input">${data.input[0]} XOR ${data.input[1]}</div>
+                            <div class="result-output">${prediction.toFixed(4)}</div>
+                            <div style="font-size: 12px; color: #999; margin-top: 5px;">
+                                Target: ${data.target}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                outputDiv.innerHTML = html;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
